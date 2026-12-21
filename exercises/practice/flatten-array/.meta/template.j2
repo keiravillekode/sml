@@ -1,0 +1,16 @@
+{% import "macros.j2" as m with context %}
+{# A nested array as a value of the exercise's datatype: Empty, Elem or List. #}
+{% macro nested(value) %}
+{% if value is none %}
+Empty
+{%- elif value is number %}
+Elem {{ value | sml }}
+{%- else %}
+List [
+{%- for item in value %}{{ nested(item) }}{{ ", " if not loop.last }}{% endfor %}
+]
+{%- endif %}
+{% endmacro %}
+{% call(case) m.suite() %}
+{{ m.expect(case, "flatten (" ~ nested(case.input.array) ~ ")") }}
+{% endcall %}
