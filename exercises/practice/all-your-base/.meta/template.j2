@@ -1,0 +1,8 @@
+{% import "macros.j2" as m with context %}
+{# This track gives NONE for zero (canonical [0]) as well as for invalid input. #}
+{% call(case) m.suite() %}
+{% set expected = "NONE" if case is error or case.expected == [0] else "(SOME " ~ case.expected | sml ~ ")" %}
+{% call m.test(case) %}
+rebase ({{ case.input.inputBase | sml }}, {{ case.input.outputBase | sml }}, {{ case.input.digits | sml }}) |> Expect.equalTo {{ expected }}
+{% endcall %}
+{% endcall %}

@@ -1,0 +1,28 @@
+{% import "macros.j2" as m with context %}
+{# One canonical operation as an SML expression. A read that fails raises BufferEmpty, a write that fails BufferFull. #}
+{% macro run(op) %}
+{% if op.operation == "clear" %}
+CircularBuffer.clear buf
+{%- elif op.operation == "overwrite" %}
+CircularBuffer.overwrite buf {{ op.item | sml }}
+{%- elif op.operation == "write" and op.should_succeed %}
+CircularBuffer.write buf {{ op.item | sml }}
+{%- elif op.operation == "write" %}
+(fn _ => CircularBuffer.write buf {{ op.item | sml }}) |> Expect.error CircularBuffer.BufferFull
+{%- elif op.should_succeed %}
+CircularBuffer.read buf |> Expect.equalTo {{ op.expected | sml }}
+{%- else %}
+(fn _ => CircularBuffer.read buf) |> Expect.error CircularBuffer.BufferEmpty
+{%- endif %}
+{% endmacro %}
+{% call(case) m.suite() %}
+{% call m.test(case) %}
+let
+  val buf = CircularBuffer.create {{ case.input.capacity | sml }}
+in
+{% for op in case.input.operations %}
+  {{ run(op) }}{{ ";" if not loop.last }}
+{% endfor %}
+end
+{% endcall %}
+{% endcall %}
